@@ -1,0 +1,57 @@
+name: Crow Weekly Tech Scout
+
+on:
+  schedule:
+    # Every Monday at 09:00 UTC
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Track to scout"
+        required: true
+        default: "startups"
+        type: choice
+        options:
+          - startups
+          - github
+          - literature
+          - all
+      days:
+        description: "Lookback window in days"
+        required: false
+        default: "14"
+
+permissions:
+  contents: write
+
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Crow feed scout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TRACK="${{ github.event.inputs.track || 'startups' }}"
+          DAYS="${{ github.event.inputs.days || '14' }}"
+          python3 scripts/scout.py --track "$TRACK" --days "$DAYS"
+
+      - name: Commit new inbox digest
+        run: |
+          git config user.name "crow-scout-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add inbox/
+          if git diff --cached --quiet; then
+            echo "No new scouting items to commit."
+          else
+            git commit -m "chore(scout): add feed digest $(date -u +%Y-%m-%d)"
+            git push
+          fi

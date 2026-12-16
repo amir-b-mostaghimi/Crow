@@ -1,0 +1,70 @@
+{
+  "default_lookback_days": 14,
+  "max_items_per_source": 8,
+  "user_agent": "CrowTechScout/1.0 (+https://github.com/crow-scouting)",
+  "sources": [
+    {
+      "id": "hn-esp32-ai-hardware",
+      "name": "Hacker News — ESP32 & AI Hardware",
+      "type": "hn_algolia",
+      "track": "startups",
+      "queries": [
+        "ESP32 AI",
+        "Show HN ESP32",
+        "3D printed hardware startup",
+        "AI PCB design",
+        "hardware micro-brand"
+      ],
+      "min_points": 5
+    },
+    {
+      "id": "rss-tindie-blog",
+      "name": "Tindie Blog — Indie Hardware Launches",
+      "type": "rss",
+      "track": "startups",
+      "url": "https://blog.tindie.com/feed/",
+      "keywords": ["esp32", "ai", "3d", "pcb", "sensor", "voice", "assistive", "e-ink", "kit", "startup"]
+    },
+    {
+      "id": "rss-hackaday",
+      "name": "Hackaday — Hardware & PCB Builds",
+      "type": "rss",
+      "track": "startups",
+      "url": "https://hackaday.com/blog/feed/",
+      "keywords": ["esp32", "ai", "llm", "3d print", "pcb", "assistive", "tinyml", "e-ink", "kickstarter", "tindie"]
+    },
+    {
+      "id": "rss-kickstarter-hardware-news",
+      "name": "Kickstarter Hardware Radar (ESP32 / AI / 3D Print)",
+      "type": "rss",
+      "track": "startups",
+      "url": "https://news.google.com/rss/search?q=site:kickstarter.com+(ESP32+OR+%223D+printed%22+OR+%22AI+hardware%22+OR+%22e-ink%22)&hl=en-US&gl=US&ceid=US:en",
+      "keywords": []
+    },
+    {
+      "id": "github-esp32-ai-projects",
+      "name": "GitHub — Rising ESP32, AI Hardware & PCB Repos",
+      "type": "github_search",
+      "track": "github",
+      "queries": [
+        "esp32 ai voice OR assistant OR vision",
+        "esp32 3d-printed OR enclosure",
+        "ai pcb design OR kicad llm"
+      ],
+      "min_stars": 15,
+      "sort": "updated"
+    },
+    {
+      "id": "arxiv-edge-ai-fab",
+      "name": "arXiv — Edge AI, Embedded Systems & Digital Fabrication",
+      "type": "arxiv",
+      "track": "literature",
+      "queries": [
+        "all:\"ESP32\" AND (all:\"LLM\" OR all:\"edge AI\" OR all:\"TinyML\")",
+        "(all:\"PCB design\" OR all:\"printed circuit board\") AND all:\"LLM\"",
+        "all:\"assistive\" AND all:\"3D printing\" AND all:\"microcontroller\""
+      ],
+      "max_results": 5
+    }
+  ]
+}

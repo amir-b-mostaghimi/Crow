@@ -1,0 +1,9 @@
+# macOS & Python
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+
+# Obsidian local workspace state (keep vault notes & templates tracked)
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
