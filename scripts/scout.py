@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Crow — Automated Tech Scouting Feed Harvester.
+"""Crow — Automated Global Tech Scouting Feed Harvester.
 
 Zero-dependency Python 3 script that pulls new startups, hardware projects,
-GitHub repos, and arXiv papers from configured feeds and writes a clean,
-Obsidian- and GitHub-friendly Markdown digest into inbox/.
+GitHub repos, and arXiv papers from configured worldwide feeds in parallel
+and writes a clean, Obsidian- and GitHub-friendly Markdown digest into inbox/.
 
 Usage:
     python3 scripts/scout.py --track startups
+    python3 scripts/scout.py --track startups --region europe
     python3 scripts/scout.py --track all --days 14
     python3 scripts/scout.py --track startups --dry-run
     python3 scripts/scout.py --self-test
@@ -15,6 +16,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import datetime as dt
 import html
 import json
@@ -42,6 +44,7 @@ class ScoutItem:
     source_id: str
     source_name: str
     track: str
+    region: str = "global"
     published: str = ""
     summary: str = ""
     meta: dict[str, Any] = field(default_factory=dict)
@@ -69,6 +72,7 @@ def http_get_bytes(url: str, user_agent: str, headers: dict[str, str] | None = N
 
 def parse_hn_algolia(payload: dict[str, Any], source: dict[str, Any], min_points: int = 0) -> list[ScoutItem]:
     items: list[ScoutItem] = []
+    region = source.get("region", "global")
     for hit in payload.get("hits", []):
         points = hit.get("points") or 0
         if points < min_points:
@@ -90,6 +94,7 @@ def parse_hn_algolia(payload: dict[str, Any], source: dict[str, Any], min_points
                 source_id=source["id"],
                 source_name=source["name"],
                 track=source["track"],
+                region=region,
                 published=created,
                 meta={"points": points, "comments": comments, "hn_url": hn_url},
             )
@@ -100,6 +105,7 @@ def parse_hn_algolia(payload: dict[str, Any], source: dict[str, Any], min_points
 def parse_rss_or_atom(xml_bytes: bytes, source: dict[str, Any], keywords: list[str] | None = None) -> list[ScoutItem]:
     root = ET.fromstring(xml_bytes)
     items: list[ScoutItem] = []
+    region = source.get("region", "global")
     kw_patterns = [re.compile(rf"\b{re.escape(k)}\b", re.IGNORECASE) for k in (keywords or [])]
 
     def matches_keywords(text: str) -> bool:
@@ -126,6 +132,7 @@ def parse_rss_or_atom(xml_bytes: bytes, source: dict[str, Any], keywords: list[s
                     source_id=source["id"],
                     source_name=source["name"],
                     track=source["track"],
+                    region=region,
                     published=pub,
                     summary=desc,
                 )
@@ -159,6 +166,7 @@ def parse_rss_or_atom(xml_bytes: bytes, source: dict[str, Any], keywords: list[s
                 source_id=source["id"],
                 source_name=source["name"],
                 track=source["track"],
+                region=region,
                 published=pub,
                 summary=summary,
             )
@@ -168,6 +176,7 @@ def parse_rss_or_atom(xml_bytes: bytes, source: dict[str, Any], keywords: list[s
 
 def parse_github_search(payload: dict[str, Any], source: dict[str, Any], min_stars: int = 0) -> list[ScoutItem]:
     items: list[ScoutItem] = []
+    region = source.get("region", "global")
     for repo in payload.get("items", []):
         stars = repo.get("stargazers_count") or 0
         if stars < min_stars:
@@ -186,6 +195,7 @@ def parse_github_search(payload: dict[str, Any], source: dict[str, Any], min_sta
                 source_id=source["id"],
                 source_name=source["name"],
                 track=source["track"],
+                region=region,
                 published=updated,
                 summary=desc,
                 meta={"stars": stars, "language": lang},
@@ -198,6 +208,7 @@ def parse_arxiv_atom(xml_bytes: bytes, source: dict[str, Any]) -> list[ScoutItem
     root = ET.fromstring(xml_bytes)
     ns = "{http://www.w3.org/2005/Atom}"
     items: list[ScoutItem] = []
+    region = source.get("region", "global")
     for entry in root.findall(f"{ns}entry"):
         title = clean_text(entry.findtext(f"{ns}title"))
         url = (entry.findtext(f"{ns}id") or "").strip()
@@ -213,6 +224,7 @@ def parse_arxiv_atom(xml_bytes: bytes, source: dict[str, Any]) -> list[ScoutItem
                 source_id=source["id"],
                 source_name=source["name"],
                 track=source["track"],
+                region=region,
                 published=published,
                 summary=summary,
                 meta={"authors": ", ".join(a for a in authors if a)},
@@ -291,15 +303,19 @@ def fetch_source(source: dict[str, Any], lookback_days: int, max_items: int, use
 def render_digest_markdown(
     date_str: str,
     track: str,
+    region_filter: str,
     items_by_source: list[tuple[dict[str, Any], list[ScoutItem], str | None]],
 ) -> str:
     total_new = sum(len(items) for _, items, _ in items_by_source)
+    regions_covered = sorted({src.get("region", "global") for src, _, _ in items_by_source})
     lines: list[str] = [
         "---",
         f'title: "Scouting Feed Digest — {date_str}"',
         "type: feed-digest",
         f"track: {track}",
+        f"region: {region_filter}",
         f"date: {date_str}",
+        f"sources_polled: {len(items_by_source)}",
         f"new_items: {total_new}",
         "tags:",
         "  - inbox",
@@ -309,14 +325,16 @@ def render_digest_markdown(
         "",
         f"# Scouting Feed Digest ({date_str})",
         "",
-        f"- **Track:** `{track}`",
+        f"- **Track:** `{track}` | **Region filter:** `{region_filter}`",
+        f"- **Regions polled:** {', '.join(f'`{r}`' for r in regions_covered)} ({len(items_by_source)} sources)",
         f"- **New items discovered:** {total_new}",
         "- **Next step:** Check off items reviewed; promote high-signal startups/projects into `startups/profiles/` using the Opportunity Lens.",
         "",
     ]
 
     for source, items, error in items_by_source:
-        lines.append(f"## {source['name']} (`{source['track']}`)")
+        region = source.get("region", "global")
+        lines.append(f"## {source['name']} (`{source['track']}` · `{region}`)")
         if error:
             lines.append(f"> ⚠️ Feed fetch warning: `{error}`")
             lines.append("")
@@ -367,7 +385,7 @@ def save_seen(seen_path: Path, urls: set[str]) -> None:
 
 def run_self_test() -> int:
     """Verify all parsers and Markdown rendering offline using synthetic fixtures."""
-    src_hn = {"id": "test-hn", "name": "HN Test", "track": "startups"}
+    src_hn = {"id": "test-hn", "name": "HN Test", "track": "startups", "region": "global"}
     hn_items = parse_hn_algolia(
         {
             "hits": [
@@ -392,7 +410,7 @@ def run_self_test() -> int:
     )
     assert len(hn_items) == 1 and hn_items[0].meta["points"] == 42
 
-    src_rss = {"id": "test-rss", "name": "RSS Test", "track": "startups"}
+    src_rss = {"id": "test-rss", "name": "RSS Test", "track": "startups", "region": "europe"}
     rss_xml = b"""<?xml version="1.0"?>
     <rss version="2.0"><channel>
       <item>
@@ -402,15 +420,15 @@ def run_self_test() -> int:
         <pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
       </item>
       <item>
-        <title>Unrelated Woodworking Table</title>
-        <link>https://example.com/wood</link>
-        <description>Oak table build.</description>
+        <title>Pull The Chain, Stop the Train</title>
+        <link>https://example.com/train</link>
+        <description>Military railway history.</description>
       </item>
     </channel></rss>"""
-    rss_items = parse_rss_or_atom(rss_xml, src_rss, keywords=["esp32", "pcb"])
+    rss_items = parse_rss_or_atom(rss_xml, src_rss, keywords=["ai", "esp32", "pcb"])
     assert len(rss_items) == 1 and "TinyML sensor pod" in rss_items[0].summary
 
-    src_gh = {"id": "test-gh", "name": "GitHub Test", "track": "github"}
+    src_gh = {"id": "test-gh", "name": "GitHub Test", "track": "github", "region": "global"}
     gh_items = parse_github_search(
         {
             "items": [
@@ -429,7 +447,7 @@ def run_self_test() -> int:
     )
     assert len(gh_items) == 1 and gh_items[0].meta["stars"] == 120
 
-    src_arxiv = {"id": "test-arxiv", "name": "arXiv Test", "track": "literature"}
+    src_arxiv = {"id": "test-arxiv", "name": "arXiv Test", "track": "literature", "region": "global"}
     arxiv_xml = b"""<?xml version="1.0" encoding="UTF-8"?>
     <feed xmlns="http://www.w3.org/2005/Atom">
       <entry>
@@ -446,6 +464,7 @@ def run_self_test() -> int:
     md = render_digest_markdown(
         "2026-12-16",
         "all",
+        "all",
         [
             (src_hn, hn_items, None),
             (src_rss, rss_items, None),
@@ -454,18 +473,24 @@ def run_self_test() -> int:
         ],
     )
     assert "new_items: 4" in md
-    assert "Show HN: ESP32-S3 3D-printed AI label reader" in md
+    assert "(`startups` · `europe`)" in md
     assert "maker/esp32-ai-badge" in md
-    print("Self-test passed: HN, RSS/Atom, GitHub, arXiv parsers and Markdown digest rendering OK.")
+    print("Self-test passed: HN, RSS/Atom (word-boundary), GitHub, arXiv parsers and Markdown digest rendering OK.")
     return 0
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Crow automated tech scouting feed harvester.")
+    parser = argparse.ArgumentParser(description="Crow automated global tech scouting feed harvester.")
     parser.add_argument("--track", choices=["startups", "github", "literature", "all"], default="startups")
+    parser.add_argument(
+        "--region",
+        default="all",
+        help="Filter by region tag (e.g. all, global, north-america, europe, asia-china, asia-japan-korea, india, latam, mena-africa)",
+    )
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output", type=Path, default=DEFAULT_INBOX)
     parser.add_argument("--days", type=int, default=None, help="Lookback window in days")
+    parser.add_argument("--workers", type=int, default=6, help="Parallel fetch workers")
     parser.add_argument("--dry-run", action="store_true", help="Print digest to stdout without writing files")
     parser.add_argument("--no-dedupe", action="store_true", help="Ignore inbox/.seen.json deduplication")
     parser.add_argument("--self-test", action="store_true", help="Run offline parser self-tests")
@@ -477,46 +502,64 @@ def main() -> int:
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
     lookback_days = args.days if args.days is not None else int(cfg.get("default_lookback_days", 14))
     max_items = int(cfg.get("max_items_per_source", 8))
-    user_agent = cfg.get("user_agent", "CrowTechScout/1.0")
+    user_agent = cfg.get("user_agent", "CrowTechScout/1.1")
 
     selected_sources = [
-        s for s in cfg.get("sources", []) if args.track == "all" or s.get("track") == args.track
+        s
+        for s in cfg.get("sources", [])
+        if (args.track == "all" or s.get("track") == args.track)
+        and (args.region == "all" or s.get("region", "global") == args.region)
     ]
     if not selected_sources:
-        print(f"No sources configured for track '{args.track}'.", file=sys.stderr)
+        print(f"No sources configured for track='{args.track}', region='{args.region}'.", file=sys.stderr)
         return 1
 
     seen_path = args.output / SEEN_FILENAME
     seen_urls = set() if args.no_dedupe else load_seen(seen_path)
+
+    def _run_one(src: dict[str, Any]) -> tuple[dict[str, Any], list[ScoutItem], str | None]:
+        try:
+            return (src, fetch_source(src, lookback_days=lookback_days, max_items=max_items, user_agent=user_agent), None)
+        except (urllib.error.URLError, TimeoutError, ET.ParseError, json.JSONDecodeError, OSError, ValueError) as exc:
+            return (src, [], str(exc))
+
+    raw_results: list[tuple[dict[str, Any], list[ScoutItem], str | None]] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+        futures = [pool.submit(_run_one, src) for src in selected_sources]
+        for fut in futures:
+            raw_results.append(fut.result())
+
     newly_seen: set[str] = set()
     results: list[tuple[dict[str, Any], list[ScoutItem], str | None]] = []
-
-    for source in selected_sources:
-        try:
-            items = fetch_source(source, lookback_days=lookback_days, max_items=max_items, user_agent=user_agent)
-            fresh = [it for it in items if it.url not in seen_urls and it.url not in newly_seen]
-            for it in fresh:
-                newly_seen.add(it.url)
-            results.append((source, fresh, None))
-        except (urllib.error.URLError, TimeoutError, ET.ParseError, json.JSONDecodeError, OSError, ValueError) as exc:
-            results.append((source, [], str(exc)))
+    for src, items, err in raw_results:
+        if err:
+            results.append((src, [], err))
+            continue
+        fresh = [it for it in items if it.url not in seen_urls and it.url not in newly_seen]
+        for it in fresh:
+            newly_seen.add(it.url)
+        results.append((src, fresh, None))
 
     today = dt.date.today().isoformat()
-    digest_md = render_digest_markdown(today, args.track, results)
+    digest_md = render_digest_markdown(today, args.track, args.region, results)
 
     if args.dry_run:
         print(digest_md)
         return 0
 
     args.output.mkdir(parents=True, exist_ok=True)
-    suffix = "" if args.track == "startups" else f"-{args.track}"
-    out_file = args.output / f"{today}-feed-digest{suffix}.md"
+    parts = [today, "feed-digest"]
+    if args.track != "startups":
+        parts.append(args.track)
+    if args.region != "all":
+        parts.append(args.region)
+    out_file = args.output / f"{'-'.join(parts)}.md"
     out_file.write_text(digest_md, encoding="utf-8")
 
     if not args.no_dedupe and newly_seen:
         save_seen(seen_path, seen_urls | newly_seen)
 
-    print(f"Wrote {out_file} ({len(newly_seen)} new items).")
+    print(f"Wrote {out_file} ({len(newly_seen)} new items across {len(selected_sources)} sources).")
     return 0
 
 

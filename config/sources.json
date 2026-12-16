@@ -1,13 +1,14 @@
 {
   "default_lookback_days": 14,
   "max_items_per_source": 8,
-  "user_agent": "CrowTechScout/1.0 (+https://github.com/crow-scouting)",
+  "user_agent": "CrowTechScout/1.1 (+https://github.com/amir-b-mostaghimi/Crow)",
   "sources": [
     {
       "id": "hn-esp32-ai-hardware",
       "name": "Hacker News — ESP32 & AI Hardware",
       "type": "hn_algolia",
       "track": "startups",
+      "region": "global",
       "queries": [
         "ESP32 AI",
         "Show HN ESP32",
@@ -22,6 +23,7 @@
       "name": "Tindie Blog — Indie Hardware Launches",
       "type": "rss",
       "track": "startups",
+      "region": "global",
       "url": "https://blog.tindie.com/feed/",
       "keywords": ["esp32", "ai", "3d", "pcb", "sensor", "voice", "assistive", "e-ink", "kit", "startup"]
     },
@@ -30,15 +32,143 @@
       "name": "Hackaday — Hardware & PCB Builds",
       "type": "rss",
       "track": "startups",
+      "region": "global",
       "url": "https://hackaday.com/blog/feed/",
-      "keywords": ["esp32", "ai", "llm", "3d print", "pcb", "assistive", "tinyml", "e-ink", "kickstarter", "tindie"]
+      "keywords": ["esp32", "ai", "llm", "3d print", "3d printed", "pcb", "assistive", "tinyml", "e-ink", "kickstarter", "tindie"]
+    },
+    {
+      "id": "rss-hackster-news",
+      "name": "Hackster.io — Edge AI & Embedded Builds",
+      "type": "rss",
+      "track": "startups",
+      "region": "global",
+      "url": "https://www.hackster.io/news.rss",
+      "keywords": ["esp32", "ai", "edge", "tinyml", "3d", "pcb", "sensor", "wearable", "assistive", "e-ink", "robotics"]
+    },
+    {
+      "id": "rss-producthunt",
+      "name": "Product Hunt — Hardware & AI Launches",
+      "type": "rss",
+      "track": "startups",
+      "region": "global",
+      "url": "https://www.producthunt.com/feed",
+      "keywords": ["hardware", "esp32", "3d", "pcb", "wearable", "robotics", "iot", "e-ink", "device", "assistive", "gadget"]
     },
     {
       "id": "rss-kickstarter-hardware-news",
       "name": "Kickstarter Hardware Radar (ESP32 / AI / 3D Print)",
       "type": "rss",
       "track": "startups",
+      "region": "global",
       "url": "https://news.google.com/rss/search?q=site:kickstarter.com+(ESP32+OR+%223D+printed%22+OR+%22AI+hardware%22+OR+%22e-ink%22)+when:60d&hl=en-US&gl=US&ceid=US:en",
+      "keywords": []
+    },
+    {
+      "id": "rss-indiegogo-crowdsupply-radar",
+      "name": "Indiegogo & Crowd Supply Hardware Radar",
+      "type": "rss",
+      "track": "startups",
+      "region": "global",
+      "url": "https://news.google.com/rss/search?q=(site:indiegogo.com+OR+site:crowdsupply.com)+(ESP32+OR+%223D+printed%22+OR+%22AI%22+OR+PCB+OR+IoT+OR+robotics)+when:60d&hl=en-US&gl=US&ceid=US:en",
+      "keywords": []
+    },
+    {
+      "id": "rss-cnx-software",
+      "name": "CNX Software — Shenzhen & Global Embedded Hardware",
+      "type": "rss",
+      "track": "startups",
+      "region": "asia-china",
+      "url": "https://www.cnx-software.com/feed/",
+      "keywords": ["esp32", "ai", "npu", "tinyml", "e-ink", "pcb", "3d", "wearable", "robotics", "kit", "seeed", "m5stack", "lilygo"]
+    },
+    {
+      "id": "rss-seeed-studio",
+      "name": "Seeed Studio — Shenzhen Open Hardware & Edge AI",
+      "type": "rss",
+      "track": "startups",
+      "region": "asia-china",
+      "url": "https://www.seeedstudio.com/blog/feed/",
+      "keywords": ["esp32", "xiao", "ai", "3d", "pcb", "robotics", "sensor", "assistive", "edge", "e-ink"]
+    },
+    {
+      "id": "rss-china-hardware-startups-radar",
+      "name": "China & Shenzhen AI Hardware Startups Radar",
+      "type": "rss",
+      "track": "startups",
+      "region": "asia-china",
+      "url": "https://news.google.com/rss/search?q=(Shenzhen+OR+China)+(%22AI+hardware%22+OR+%22AI+toy%22+OR+%223D+printing%22+OR+ESP32+OR+robotics)+startup+when:60d&hl=en-US&gl=US&ceid=US:en",
+      "keywords": []
+    },
+    {
+      "id": "rss-japan-korea-crowdfund-radar",
+      "name": "Japan & South Korea Hardware Crowdfunding (Makuake / Campfire / Wadiz)",
+      "type": "rss",
+      "track": "startups",
+      "region": "asia-japan-korea",
+      "url": "https://news.google.com/rss/search?q=(site:makuake.com+OR+site:wadiz.kr+OR+site:camp-fire.jp)+(AI+OR+ESP32+OR+3D+OR+IoT+OR+robot)+when:60d&hl=en-US&gl=US&ceid=US:en",
+      "keywords": []
+    },
+    {
+      "id": "rss-eu-startups",
+      "name": "EU-Startups — European Tech & DeepTech",
+      "type": "rss",
+      "track": "startups",
+      "region": "europe",
+      "url": "https://www.eu-startups.com/feed/",
+      "keywords": ["hardware", "robotics", "3d", "iot", "sensor", "assistive", "medtech", "wearable", "pcb", "semiconductor", "edge", "ai"]
+    },
+    {
+      "id": "rss-sifted-europe",
+      "name": "Sifted — European Startups & DeepTech",
+      "type": "rss",
+      "track": "startups",
+      "region": "europe",
+      "url": "https://sifted.eu/feed/",
+      "keywords": ["hardware", "robotics", "3d", "iot", "deeptech", "wearable", "chip", "medtech", "assistive", "manufacturing"]
+    },
+    {
+      "id": "rss-techcrunch-hardware",
+      "name": "TechCrunch — Hardware Startups",
+      "type": "rss",
+      "track": "startups",
+      "region": "north-america",
+      "url": "https://techcrunch.com/category/hardware/feed/",
+      "keywords": ["ai", "robot", "robotics", "3d", "wearable", "chip", "pcb", "sensor", "startup", "assistive", "e-ink", "device"]
+    },
+    {
+      "id": "rss-betakit-canada",
+      "name": "BetaKit — Canadian Startups & Hardware",
+      "type": "rss",
+      "track": "startups",
+      "region": "north-america",
+      "url": "https://betakit.com/feed/",
+      "keywords": ["hardware", "robotics", "3d", "iot", "wearable", "assistive", "medtech", "semiconductor", "manufacturing", "sensor"]
+    },
+    {
+      "id": "rss-inc42-india",
+      "name": "Inc42 — Indian Tech & DeepTech Startups",
+      "type": "rss",
+      "track": "startups",
+      "region": "india",
+      "url": "https://inc42.com/feed/",
+      "keywords": ["hardware", "deeptech", "robotics", "iot", "3d", "wearable", "semiconductor", "medtech", "drone", "ev", "assistive"]
+    },
+    {
+      "id": "rss-latamlist",
+      "name": "LatamList — Latin America Startups",
+      "type": "rss",
+      "track": "startups",
+      "region": "latam",
+      "url": "https://latamlist.com/feed/",
+      "keywords": ["ai", "hardware", "iot", "robotics", "3d", "agtech", "healthtech", "medtech", "deeptech", "manufacturing"]
+    },
+    {
+      "id": "rss-mena-africa-hardware-radar",
+      "name": "MENA & Africa DeepTech & Hardware Startup Radar",
+      "type": "rss",
+      "track": "startups",
+      "region": "mena-africa",
+      "url": "https://news.google.com/rss/search?q=(%22hardware+startup%22+OR+%223D+printing%22+OR+IoT+OR+robotics+OR+%22assistive+tech%22)+(Africa+OR+MENA+OR+UAE+OR+Dubai+OR+Kenya+OR+Egypt+OR+Nigeria)+startup+when:60d&hl=en-US&gl=US&ceid=US:en",
       "keywords": []
     },
     {
@@ -46,6 +176,7 @@
       "name": "GitHub — Rising ESP32, AI Hardware & PCB Repos",
       "type": "github_search",
       "track": "github",
+      "region": "global",
       "queries": [
         "esp32 ai voice OR assistant OR vision",
         "esp32 3d-printed OR enclosure",
@@ -59,6 +190,7 @@
       "name": "arXiv — Edge AI, Embedded Systems & Digital Fabrication",
       "type": "arxiv",
       "track": "literature",
+      "region": "global",
       "queries": [
         "all:\"ESP32\" AND (all:\"LLM\" OR all:\"edge AI\" OR all:\"TinyML\")",
         "(all:\"PCB design\" OR all:\"printed circuit board\") AND all:\"LLM\"",

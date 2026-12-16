@@ -44,8 +44,11 @@ Crow/
 `scripts/scout.py` uses **Python 3 standard library only** (no `pip install` needed) and writes deduplicated Markdown digests into `inbox/`.
 
 ```bash
-# Pull active startups & hardware feeds (HN, Hackaday, Tindie/Maker RSS, Kickstarter, GitHub projects)
+# Pull active global startups & hardware feeds across all regions (20 sources total)
 python3 scripts/scout.py --track startups
+
+# Focus on a single region (europe, asia-china, asia-japan-korea, north-america, india, latam, mena-africa, global)
+python3 scripts/scout.py --track startups --region asia-china
 
 # Pull all tracks including GitHub trending & arXiv literature
 python3 scripts/scout.py --track all
