@@ -100,13 +100,12 @@ def parse_hn_algolia(payload: dict[str, Any], source: dict[str, Any], min_points
 def parse_rss_or_atom(xml_bytes: bytes, source: dict[str, Any], keywords: list[str] | None = None) -> list[ScoutItem]:
     root = ET.fromstring(xml_bytes)
     items: list[ScoutItem] = []
-    kw_lower = [k.lower() for k in (keywords or [])]
+    kw_patterns = [re.compile(rf"\b{re.escape(k)}\b", re.IGNORECASE) for k in (keywords or [])]
 
     def matches_keywords(text: str) -> bool:
-        if not kw_lower:
+        if not kw_patterns:
             return True
-        hay = text.lower()
-        return any(k in hay for k in kw_lower)
+        return any(pat.search(text) for pat in kw_patterns)
 
     # RSS 2.0 <channel><item>
     channel = root.find("channel")

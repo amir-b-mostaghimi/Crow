@@ -38,7 +38,7 @@
       "name": "Kickstarter Hardware Radar (ESP32 / AI / 3D Print)",
       "type": "rss",
       "track": "startups",
-      "url": "https://news.google.com/rss/search?q=site:kickstarter.com+(ESP32+OR+%223D+printed%22+OR+%22AI+hardware%22+OR+%22e-ink%22)&hl=en-US&gl=US&ceid=US:en",
+      "url": "https://news.google.com/rss/search?q=site:kickstarter.com+(ESP32+OR+%223D+printed%22+OR+%22AI+hardware%22+OR+%22e-ink%22)+when:60d&hl=en-US&gl=US&ceid=US:en",
       "keywords": []
     },
     {
